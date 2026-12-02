@@ -64,7 +64,7 @@ void main_screen_create(uint16_t lcd_width, uint16_t led_height) {
 
     lv_obj_t *label = lv_label_create(screen);
 
-    lv_label_set_text(label, "Siema kurwa ez");
+    lv_label_set_text(label, "TEST 123");
 
     lv_obj_set_style_text_color(label, lv_color_hex(0xFFFFFF), LV_PART_MAIN);
 
