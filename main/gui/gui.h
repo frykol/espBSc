@@ -1,0 +1,18 @@
+#ifndef GUI_H
+#define GUI_H
+
+#include "esp_lcd_touch.h"
+#include "esp_lcd_types.h"
+#include <stdint.h>
+
+typedef struct{
+    esp_lcd_panel_handle_t lcd_panel; 
+    esp_lcd_touch_handle_t touch_handle;
+    uint16_t width;
+    uint16_t height;
+}gui_conf_t;
+
+void gui_init(const gui_conf_t *gui_conf);
+void gui_create(uint16_t lcd_width, uint16_t lcd_height);
+
+#endif
