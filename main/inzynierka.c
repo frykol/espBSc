@@ -1,25 +1,19 @@
-#include "core/lv_obj.h"
-#include "core/lv_obj_pos.h"
-#include "core/lv_obj_tree.h"
+//#include "core/lv_event.h"
+#include "lvgl.h"
 #include "esp_err.h"
-#include "esp_lcd_io_i2c.h"
 #include "esp_lcd_touch.h"
 #include "esp_lcd_types.h"
 #include "esp_log.h"
 #include "esp_lvgl_port.h"
-#include "esp_lvgl_port_touch.h"
-#include "extra/layouts/flex/lv_flex.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/projdefs.h"
 #include "freertos/task.h"
 #include <assert.h>
 #include <stdint.h>
-#include "esp_lcd_touch_gt911.h"
 
-#include "driver/i2c_master.h"
-#include "esp_lcd_panel_ops.h"
-#include "esp_lcd_panel_rgb.h"
 #include "portmacro.h"
+
+#include "bsp.h"
 
 #define LCD_WIDTH 800
 #define LCD_HEIGHT 480
@@ -29,159 +23,14 @@
 
 static const char *TAG = "MAIN";
 
-static i2c_master_dev_handle_t screen_mode;
-static i2c_master_dev_handle_t screen_output;
-static i2c_master_bus_handle_t i2c_bus;
-static esp_lcd_panel_handle_t lcd_panel;
-static esp_lcd_panel_io_handle_t tp_io_handle = NULL;
-static esp_lcd_touch_handle_t tp = NULL;
 
 
 static uint8_t log_number = 0;
 static uint8_t log_oldest_element = 0;
 static lv_obj_t* log_table[MAX_ELEMENTS] = {0};
+static uint8_t is_log_hidden = 0;
 
-static void init_i2c() {
-  i2c_master_bus_config_t config = {
-      .i2c_port = I2C_NUM_0,
-      .sda_io_num = GPIO_NUM_8,
-      .scl_io_num = GPIO_NUM_9,
-      .clk_source = I2C_CLK_SRC_DEFAULT,
-      .glitch_ignore_cnt = 7,
-      .flags.enable_internal_pullup = true,
-  };
-  ESP_ERROR_CHECK(i2c_new_master_bus(&config, &i2c_bus));
-  ESP_LOGI(TAG, "I2C initialized");
-}
-
-static void init_screen() {
-  i2c_device_config_t config = {
-      .dev_addr_length = I2C_ADDR_BIT_LEN_7,
-      .device_address = 0x24,
-      .scl_speed_hz = 100000,
-  };
-
-  ESP_ERROR_CHECK(i2c_master_bus_add_device(i2c_bus, &config, &screen_mode));
-
-  config.device_address = 0x38;
-
-  ESP_ERROR_CHECK(i2c_master_bus_add_device(i2c_bus, &config, &screen_output));
-
-  uint8_t value = 0x01;
-
-  ESP_ERROR_CHECK(i2c_master_transmit(screen_mode, &value, 1, 100));
-
-  value = 0x12;
-
-  ESP_ERROR_CHECK(i2c_master_transmit(screen_output, &value, 1, 100));
-
-  vTaskDelay(pdMS_TO_TICKS(100));
-
-  ESP_LOGI(TAG, "Screen initialized");
-}
-
-static void init_backlight() {
-  uint8_t value = 0x1E;
-
-  ESP_ERROR_CHECK(i2c_master_transmit(screen_output, &value, 1, 100));
-}
-
-static void init_lcd(void) {
-  esp_lcd_rgb_panel_config_t config = {
-      .clk_src = LCD_CLK_SRC_DEFAULT,
-
-      .timings =
-          {
-              .pclk_hz = 19 * 1000 * 1000,
-
-              .h_res = LCD_WIDTH,
-              .v_res = LCD_HEIGHT,
-
-              .hsync_pulse_width = 4,
-              .hsync_back_porch = 8,
-              .hsync_front_porch = 8,
-
-              .vsync_pulse_width = 4,
-              .vsync_back_porch = 8,
-              .vsync_front_porch = 8,
-
-              .flags.pclk_active_neg = true,
-          },
-
-      .data_width = 16,
-      .bounce_buffer_size_px = LCD_WIDTH * 10,
-      .in_color_format = LCD_COLOR_FMT_RGB565,
-      .out_color_format = LCD_COLOR_FMT_RGB565,
-
-      .dma_burst_size = 64,
-
-      .num_fbs = 1,
-
-      .hsync_gpio_num = GPIO_NUM_46,
-      .vsync_gpio_num = GPIO_NUM_3,
-      .de_gpio_num = GPIO_NUM_5,
-      .pclk_gpio_num = GPIO_NUM_7,
-
-      .disp_gpio_num = -1,
-
-      .data_gpio_nums =
-          {// BLUE
-           14, 38, 18, 17, 10,
-
-           // GREEN
-           39, 0, 45, 48, 47, 21,
-
-           // RED
-           1, 2, 42, 41, 40},
-
-      .flags.fb_in_psram = true,
-  };
-
-  ESP_ERROR_CHECK(esp_lcd_new_rgb_panel(&config, &lcd_panel));
-
-  ESP_ERROR_CHECK(esp_lcd_panel_reset(lcd_panel));
-
-  ESP_ERROR_CHECK(esp_lcd_panel_init(lcd_panel));
-
-  ESP_LOGI(TAG, "LCD initialized");
-}
-
-static void init_touch(){
-  esp_lcd_panel_io_i2c_config_t io_config = ESP_LCD_TOUCH_IO_I2C_GT911_CONFIG();
-
-  esp_lcd_touch_io_gt911_config_t tp_gt911_config = {
-    .dev_addr = io_config.dev_addr
-  };
-
-  ESP_ERROR_CHECK(esp_lcd_new_panel_io_i2c(
-    i2c_bus,
-    &io_config,
-    &tp_io_handle));
-
-  esp_lcd_touch_config_t tp_cfg = {
-    .x_max = LCD_WIDTH,
-    .y_max = LCD_HEIGHT,
-
-    .rst_gpio_num = -1,
-    .int_gpio_num = -1,
-    .levels = {
-      .reset = 0,
-      .interrupt = 0,
-    },
-
-    .flags = {
-      .swap_xy = 0,
-      .mirror_x = 0,
-      .mirror_y = 0
-    },
-    .driver_data = &tp_gt911_config,
-  };
-
-
-  ESP_ERROR_CHECK(esp_lcd_touch_new_i2c_gt911(tp_io_handle, &tp_cfg, &tp));
-}
-
-static void init_lvgl() {
+static void init_lvgl(esp_lcd_panel_handle_t lcd_panel, esp_lcd_touch_handle_t tp) {
   const lvgl_port_cfg_t port_config = ESP_LVGL_PORT_INIT_CONFIG();
 
   ESP_ERROR_CHECK(lvgl_port_init(&port_config));
@@ -248,6 +97,24 @@ static void update_flex(void *pvParameters){
   vTaskDelete(NULL);
 }
 
+static void btn_hide_log(lv_event_t *e){
+  lv_event_code_t code = lv_event_get_code(e);
+  lv_obj_t *container = (lv_obj_t*)lv_event_get_user_data(e);
+  lv_obj_t *container_flex = lv_obj_get_child(container, 1);
+  if(code == LV_EVENT_CLICKED){
+    if(is_log_hidden){
+      is_log_hidden = 0;
+      lv_obj_update_layout(container);
+      lv_obj_set_x(container, 0);
+      return;
+    }
+    is_log_hidden = 1;
+    lv_obj_update_layout(container);
+    lv_obj_set_x(container, -lv_obj_get_width(container_flex) - 20);
+    return;
+  }
+}
+
 static void create_gui() {
   if (lvgl_port_lock(0)) {
     lv_obj_t *screen = lv_scr_act();
@@ -264,14 +131,30 @@ static void create_gui() {
     lv_obj_align(label, LV_ALIGN_CENTER, 0, 0);
 
     lv_obj_t *container = lv_obj_create(screen);
-
     lv_obj_set_size(container, 300, LCD_HEIGHT);
-    lv_obj_set_flex_flow(container, LV_FLEX_FLOW_COLUMN);
+    lv_obj_set_flex_flow(container, LV_FLEX_FLOW_ROW_REVERSE);
+    lv_obj_clear_flag(container, LV_OBJ_FLAG_SCROLLABLE);
+    
+    //lv_obj_set_style_pad_column(container, 102, 0);
+    
+    lv_obj_t *container_button = lv_btn_create(container);
+    lv_obj_add_event_cb(container_button, btn_hide_log, LV_EVENT_CLICKED, container);
+
+    lv_obj_set_size(container_button, LV_SIZE_CONTENT, LV_SIZE_CONTENT);
+    lv_obj_t *container_button_text = lv_label_create(container_button);
+    lv_label_set_text(container_button_text, LV_SYMBOL_BARS);
+    lv_obj_center(container_button_text);   
+
+    lv_obj_t *container_flex = lv_obj_create(container);
+    lv_obj_set_flex_flow(container_flex, LV_FLEX_FLOW_COLUMN);
+    lv_obj_set_size(container_flex, lv_pct(100), lv_pct(100));
+
+    lv_obj_set_flex_grow(container_flex, 1);
 
     uint8_t i;
     for(i = 0; i < MAX_ELEMENTS; i++){
-      lv_obj_t *obj = lv_obj_create(container);
-      lv_obj_set_size(obj, 200, 70);
+      lv_obj_t *obj = lv_obj_create(container_flex);
+      lv_obj_set_size(obj, lv_pct(100), 70);
 
 
       label = lv_label_create(obj);
@@ -302,12 +185,18 @@ static void create_gui() {
 void app_main(void) {
   ESP_LOGI(TAG, "System is starting");
 
-  init_i2c();
-  init_screen();
-  init_backlight();
-  init_lcd();
-  init_touch();
-  init_lvgl();
+  bsp_conf_t conf = {
+    .lcd_conf = {
+      .width = LCD_WIDTH,
+      .height = LCD_HEIGHT,
+      .pclk_Mhz = 19
+    },
+  };
+
+  bsp_out_t bsp_out = {0};
+
+  bsp_init(&conf, &bsp_out);
+  init_lvgl(bsp_out.lcd_panel, bsp_out.touch_handle);
   create_gui();
 
   while (1) {
