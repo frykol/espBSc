@@ -5,8 +5,12 @@
 //#define USE_SDIFFS
 
 #include "vm/vmtaskclass.h"
+#include <sys/_types.h>
+
+#define DCP_SUPPORT
+
 #ifdef DCP_SUPPORT
-#include <tinyxml2.h>
+#include "tinyxml2.h"
 #endif
 
 #ifdef USE_SDIFFS
@@ -29,7 +33,8 @@ private:
 class VMDCP
 {
 public:
-    int Load(const char* file);
+    //int Load(const char* file);
+    int LoadArray(const char* buf, unsigned int buf_len);
     //-------- TO BE FIXED ---------
     //int Load(File file);
     VMVariable* InitVariable(const char* name);

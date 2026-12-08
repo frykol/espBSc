@@ -1,0 +1,26 @@
+VAR_GLOBAL
+    Counter: INT := 0;
+END_VAR
+
+PROGRAM MAIN
+
+VAR_EXTERNAL
+    Counter: INT;
+END_VAR
+
+VAR
+    Total: INT;
+    Index: INT;
+    Enabled: BOOL := TRUE;
+END_VAR
+
+Counter := Counter + 1;
+IF Enabled THEN
+    Total := 0;
+    FOR Index := 1 TO 5 DO
+        Total := Total + Index;
+    END_FOR;
+ELSE
+    Total := 0;
+END_IF;
+END_PROGRAM

@@ -3,6 +3,7 @@
 
 //TODO: Make better version of logging, return logs to caller to show on HMI
 #include "esp_log.h"
+#include <sys/_types.h>
 #define TAG "VM_VARIABLE"
 
 //#include <SD.h>
@@ -11,72 +12,74 @@
 using namespace tinyxml2;
 #endif
 
-int VMDCP::Load(const char* file)
-{
+// Omit now, add back if sd card is supported
 
-#ifdef DCP_SUPPORT
-    /*
-	if (!SD.begin()) {
-		Serial.println("SD init failed!");
-		while (1);
-	}
-	Serial.println("SD init ok.");
-    */
+// int VMDCP::Load(const char* file)
+// {
 
-	// open DCP file
-    Serial.print("Loading: ");
-    Serial.println(file);
+// #ifdef DCP_SUPPORT
+//     /*
+// 	if (!SD.begin()) {
+// 		Serial.println("SD init failed!");
+// 		while (1);
+// 	}
+// 	Serial.println("SD init ok.");
+//     */
 
-	File fileDCP = SD.open(file, FILE_READ);
+// 	// open DCP file
+//     Serial.print("Loading: ");
+//     Serial.println(file);
 
-	if (!fileDCP)
-    {
-        Serial.println("Cannot read DCP !");  
-		return -1;
-    }
+// 	File fileDCP = SD.open(file, FILE_READ);
 
-	//check size of the code
-	long len = fileDCP.size();
-	if (len == -1)
-    {
-        Serial.println("Cannot determine DCP size !");  
-		return -2;
-    }
+// 	if (!fileDCP)
+//     {
+//         Serial.println("Cannot read DCP !");  
+// 		return -1;
+//     }
 
-	// allocate memory for the code
-	dcpData = (unsigned char*)malloc(len+1);
-	if (!dcpData)
-    {
-        Serial.println("Cannot allocate DCP data !");  
-		return -3;
-    }
+// 	//check size of the code
+// 	long len = fileDCP.size();
+// 	if (len == -1)
+//     {
+//         Serial.println("Cannot determine DCP size !");  
+// 		return -2;
+//     }
 
-	// read the code into the allocated memory
-	fileDCP.read(dcpData, len);
-    dcpData[len] = 0;
+// 	// allocate memory for the code
+// 	dcpData = (unsigned char*)malloc(len+1);
+// 	if (!dcpData)
+//     {
+//         Serial.println("Cannot allocate DCP data !");  
+// 		return -3;
+//     }
 
-	fileDCP.close();
+// 	// read the code into the allocated memory
+// 	fileDCP.read(dcpData, len);
+//     dcpData[len] = 0;
 
-    if(xmlDocument.Parse((const char*)dcpData)!= XML_SUCCESS)
-    {
-        Serial.println("Bad DCP file !");  
-        return -4;
-    };
+// 	fileDCP.close();
 
-    // get root element (<CPDEV>)
-    xmlVar = xmlDocument.FirstChildElement("CPDEV")->FirstChildElement("TARGET")->FirstChildElement("GLOBAL")->FirstChildElement("VAR");
+//     if(xmlDocument.Parse((const char*)dcpData)!= XML_SUCCESS)
+//     {
+//         Serial.println("Bad DCP file !");  
+//         return -4;
+//     };
 
-    if (!xmlVar)
-    {
-        Serial.println("DCP file not valid !");  
-        return -5;
-    }
+//     // get root element (<CPDEV>)
+//     xmlVar = xmlDocument.FirstChildElement("CPDEV")->FirstChildElement("TARGET")->FirstChildElement("GLOBAL")->FirstChildElement("VAR");
 
-#endif
+//     if (!xmlVar)
+//     {
+//         Serial.println("DCP file not valid !");  
+//         return -5;
+//     }
 
-    return 0;
+// #endif
+
+//     return 0;
  
-}
+// }
 
 // -----------  TO BE FIXED ///
 
@@ -145,11 +148,49 @@ int VMDCP::Load(const char* file)
  
 // }
 
+
+//TODO: Check memory safety
+int VMDCP::LoadArray(const char* buf, unsigned int buf_len){
+
+#ifdef DCP_SUPPORT
+    if(buf == NULL)
+        return -1;
+
+    dcpData = (unsigned char*)malloc(buf_len+1);
+	if (!dcpData)
+    {
+        ESP_LOGE(TAG, "Cannot allocate DCP data !");  
+		return -2;
+    }
+
+    memcpy(dcpData, buf, buf_len);
+
+    dcpData[buf_len] = 0;
+
+    if(xmlDocument.Parse((const char*)dcpData)!= XML_SUCCESS)
+    {
+        ESP_LOGE(TAG, "Bad DCP file !");  
+        return -3;
+    };
+
+    // get root element (<CPDEV>)
+    xmlVar = xmlDocument.FirstChildElement("CPDEV")->FirstChildElement("TARGET")->FirstChildElement("GLOBAL")->FirstChildElement("VAR");
+
+    if (!xmlVar)
+    {
+        ESP_LOGE(TAG, "DCP file not valid !");  
+        return -4;
+    }
+
+#endif
+    return 0;
+}
+
 VMVariable* VMDCP::InitVariable(const char* name)
 {
 
 #ifdef DCP_SUPPORT
-    XMLElement* xv = xmlVar;T, 
+    XMLElement* xv = xmlVar; 
 
     while(xv != NULL)
     {
@@ -166,9 +207,10 @@ VMVariable* VMDCP::InitVariable(const char* name)
             int size;
             xv->QueryIntAttribute("Size",&size);
             VMVariable* var = new VMVariable(name, address, size);
-            Serial.print(name);
-            Serial.print(" found at ");  
-            Serial.println(var->GetAddress(), HEX);  
+            // Serial.print(name);
+            // Serial.print(" found at ");  
+            // Serial.println(var->GetAddress(), HEX);  
+            ESP_LOGI(TAG, "%s found at 0x%04X", name, var->GetAddress());
             return var;
         }
         xv = xv->NextSiblingElement("VAR");

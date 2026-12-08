@@ -1,6 +1,6 @@
 
 // default size of data area (pgmData)
-#define DEFAULT_DATA_SIZE	128
+#define DEFAULT_DATA_SIZE	512
 
 // size of the calling stack
 #define CALL_STACK_SIZE         128
