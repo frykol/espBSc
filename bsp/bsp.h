@@ -4,6 +4,10 @@
 #include "esp_lcd_touch.h"
 #include "lcd.h"
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 typedef struct{
     lcd_conf_t lcd_conf;
 }bsp_conf_t;
@@ -16,5 +20,9 @@ typedef struct{
 }bsp_out_t;
 
 void bsp_init(bsp_conf_t *bsp_conf, bsp_out_t *bsp_out);
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

@@ -1,6 +1,10 @@
 #ifndef GUI_H
 #define GUI_H
 
+#ifdef __cplusplus
+extern "C" {
+#endif
+
 #include "esp_lcd_touch.h"
 #include "esp_lcd_types.h"
 #include <stdint.h>
@@ -14,5 +18,11 @@ typedef struct{
 
 void gui_init(const gui_conf_t *gui_conf);
 void gui_create(uint16_t lcd_width, uint16_t lcd_height);
+
+
+
+#ifdef __cplusplus
+}
+#endif
 
 #endif

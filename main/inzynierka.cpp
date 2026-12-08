@@ -11,7 +11,7 @@
 
 static const char *TAG = "MAIN";
 
-void app_main(void) {
+extern "C" void app_main(void) {
   ESP_LOGI(TAG, "System is starting");
 
   bsp_conf_t conf = {
@@ -22,15 +22,15 @@ void app_main(void) {
     },
   };
 
-  bsp_out_t bsp_out = {0};
+  bsp_out_t bsp_out = {};
 
   bsp_init(&conf, &bsp_out);
 
   gui_conf_t gui_conf = {
+    .lcd_panel = bsp_out.lcd_panel,
+    .touch_handle = bsp_out.touch_handle,
     .width = LCD_WIDTH,
     .height = LCD_HEIGHT,
-    .lcd_panel = bsp_out.lcd_panel,
-    .touch_handle = bsp_out.touch_handle
   };
 
   gui_init(&gui_conf);
