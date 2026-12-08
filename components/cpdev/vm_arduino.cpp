@@ -1,5 +1,15 @@
 #include "vm_arduino.h"
 
+//TODO: Make better version of logging, return logs to caller to show on HMI
+#include "esp_log.h"
+#define TAG "VM_ARDUINO"
+
+#include "inttypes.h"
+#include "esp_timer.h"
+
+#include "freertos/FreeRTOS.h"
+#include "freertos/task.h"
+
 #ifdef USE_SD_XCP
 
 #include <string.h>
@@ -20,6 +30,11 @@ size_t wchar2char (char *s, const wchar_t *pwcs, size_t n)
   return count;
 }
 #endif
+
+// ARDUINO TO IDF
+uint32_t millis(){
+	return (uint32_t)(esp_timer_get_time() / 1000UL);
+}
 
 int VMArduino::VMP_LoadProgramAndData(const char* file, int datasize)
 {
@@ -79,7 +94,8 @@ int VMArduino::VMP_LoadProgramAndData(const char* file, int datasize)
 
 	return 0;	// success
 #else
-	Serial.println("SD not available !");
+	//Serial.println("SD not available !");
+	ESP_LOGE(TAG, "SD not avalible !");
 	return -1;
 
 #endif
@@ -100,17 +116,24 @@ int VMArduino::VMP_LoadProgramFromArray(const unsigned char* code, int datasize)
 	// clear cycle counter
 	nCycles = 0;
 
-	Serial.println("Code set to array");
+	// Serial.println("Code set to array");
+	ESP_LOGI(TAG, "Code set to array");
 
 	return 0;	// success
 }
 
 void VMArduino::VMP_Debug(WM_BYTE err, WM_WORD aux)
 {
-  Serial.print("Runtime error ");
-  Serial.print(err, aux);  
-  Serial.print(" near ");
-  Serial.println(wProgramCounter);  
+//   Serial.print("Runtime error ");
+//   Serial.print(err, aux);  
+//   Serial.print(" near ");
+//   Serial.println(wProgramCounter);  
+
+	ESP_LOGE(TAG, "Runtime error");
+	ESP_LOGE(TAG, "%u, %u", err, aux);  
+	ESP_LOGE(TAG, " near ");
+	ESP_LOGE(TAG, "%" PRIu16, wProgramCounter);  
+
 	bRunMode = 0;
 }
 
@@ -139,7 +162,7 @@ void VMArduino::VMP_PostCycle(void)
 		wStatus1 &= ~WMSTAT_CYCLEOVERRUN;
 
 	if (cycleEnd - stopTime > 0)
-		delay((WM_LWORD)(cycleEnd - stopTime));
+		vTaskDelay(pdMS_TO_TICKS((WM_LWORD)(cycleEnd - stopTime)));
 }
 
 void VMArduino::VMP_PreProgram(void)
@@ -201,7 +224,8 @@ WM_BYTE VMArduino::WM_GetDataByte(VMVariable* var)
 	if (WM_GetData(var, &result) == var->GetSize())
 		return result; 
 
-	Serial.println("Cannot get BYTE value");	
+	// Serial.println("Cannot get BYTE value");	
+	ESP_LOGE(TAG, "Cannot get BYTE value");
 
 	return 0xFF;
 }

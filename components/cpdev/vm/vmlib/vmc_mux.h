@@ -13,7 +13,7 @@
 #define MUX_TYPE2(type) \
 	case VMF_MUX_INT_##type & 0x000F: \
 	{ \
-		WM_##type wRes = {{0}}; \
+		WM_##type wRes = {}; \
 		for (i=0; i<bCnt; i++) { \
 			get##type(GetProgramAddress(), wRes); \
 			if (i==par1) set##type(wDst, wRes); } \

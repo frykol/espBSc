@@ -1,10 +1,10 @@
 #ifndef VM_VARIABLE_H
 #define VM_VARIABLE_H
 
-#define DCP_SUPPORT
-#define USE_SDIFFS
+///#define DCP_SUPPORT
+//#define USE_SDIFFS
 
-#include "VM\vmtaskclass.h"
+#include "vm/vmtaskclass.h"
 #ifdef DCP_SUPPORT
 #include <tinyxml2.h>
 #endif
@@ -30,7 +30,8 @@ class VMDCP
 {
 public:
     int Load(const char* file);
-    int Load(File file);
+    //-------- TO BE FIXED ---------
+    //int Load(File file);
     VMVariable* InitVariable(const char* name);
 private:
     unsigned char* dcpData;   

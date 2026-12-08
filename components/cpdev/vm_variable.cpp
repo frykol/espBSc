@@ -1,6 +1,11 @@
 #include "vm_variable.h"
 
-#include <SD.h>
+
+//TODO: Make better version of logging, return logs to caller to show on HMI
+#include "esp_log.h"
+#define TAG "VM_VARIABLE"
+
+//#include <SD.h>
 
 #ifdef DCP_SUPPORT
 using namespace tinyxml2;
@@ -73,76 +78,78 @@ int VMDCP::Load(const char* file)
  
 }
 
-int VMDCP::Load(File fileDCP)
-{
+// -----------  TO BE FIXED ///
 
-#ifdef DCP_SUPPORT
-    /*
-	if (!SD.begin()) {
-		Serial.println("SD init failed!");
-		while (1);
-	}
-	Serial.println("SD init ok.");
-    */
+// int VMDCP::Load(File fileDCP)
+// {
 
-	if (!fileDCP)
-    {
-        Serial.println("Cannot read DCP !");  
-		return -1;
-    }
+// #ifdef DCP_SUPPORT
+//     /*
+// 	if (!SD.begin()) {
+// 		Serial.println("SD init failed!");
+// 		while (1);
+// 	}
+// 	Serial.println("SD init ok.");
+//     */
 
-	// open DCP file
-    Serial.print("Loading: ");
-    Serial.println(fileDCP.name());
+// 	if (!fileDCP)
+//     {
+//         Serial.println("Cannot read DCP !");  
+// 		return -1;
+//     }
 
-	//check size of the code
-	long len = fileDCP.size();
-	if (len == -1)
-    {
-        Serial.println("Cannot determine DCP size !");  
-		return -2;
-    }
+// 	// open DCP file
+//     Serial.print("Loading: ");
+//     Serial.println(fileDCP.name());
 
-	// allocate memory for the code
-	dcpData = (unsigned char*)malloc(len+1);
-	if (!dcpData)
-    {
-        Serial.println("Cannot allocate DCP data !");  
-		return -3;
-    }
+// 	//check size of the code
+// 	long len = fileDCP.size();
+// 	if (len == -1)
+//     {
+//         Serial.println("Cannot determine DCP size !");  
+// 		return -2;
+//     }
 
-	// read the code into the allocated memory
-	fileDCP.read(dcpData, len);
-    dcpData[len] = 0;
+// 	// allocate memory for the code
+// 	dcpData = (unsigned char*)malloc(len+1);
+// 	if (!dcpData)
+//     {
+//         Serial.println("Cannot allocate DCP data !");  
+// 		return -3;
+//     }
 
-	//fileDCP.close();
+// 	// read the code into the allocated memory
+// 	fileDCP.read(dcpData, len);
+//     dcpData[len] = 0;
 
-    if(xmlDocument.Parse((const char*)dcpData)!= XML_SUCCESS)
-    {
-        Serial.println("Bad DCP file !");  
-        return -4;
-    };
+// 	//fileDCP.close();
 
-    // get root element (<CPDEV>)
-    xmlVar = xmlDocument.FirstChildElement("CPDEV")->FirstChildElement("TARGET")->FirstChildElement("GLOBAL")->FirstChildElement("VAR");
+//     if(xmlDocument.Parse((const char*)dcpData)!= XML_SUCCESS)
+//     {
+//         Serial.println("Bad DCP file !");  
+//         return -4;
+//     };
 
-    if (!xmlVar)
-    {
-        Serial.println("DCP file not valid !");  
-        return -5;
-    }
+//     // get root element (<CPDEV>)
+//     xmlVar = xmlDocument.FirstChildElement("CPDEV")->FirstChildElement("TARGET")->FirstChildElement("GLOBAL")->FirstChildElement("VAR");
 
-#endif
+//     if (!xmlVar)
+//     {
+//         Serial.println("DCP file not valid !");  
+//         return -5;
+//     }
 
-    return 0;
+// #endif
+
+//     return 0;
  
-}
+// }
 
 VMVariable* VMDCP::InitVariable(const char* name)
 {
 
 #ifdef DCP_SUPPORT
-    XMLElement* xv = xmlVar;
+    XMLElement* xv = xmlVar;T, 
 
     while(xv != NULL)
     {
@@ -168,8 +175,9 @@ VMVariable* VMDCP::InitVariable(const char* name)
     }
 #endif
 
-    Serial.print(name);
-    Serial.println(" not found !");  
+    // Serial.print(name);
+    // Serial.println(" not found !");  
+    ESP_LOGE(TAG, "%s not found", name);
     return NULL;
 
 }
