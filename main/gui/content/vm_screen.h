@@ -2,7 +2,12 @@
 #define VM_SCREEN_H
 
 #include "lvgl.h"
+#include "vm_variable_info.h"
 
 void vm_screen_create(lv_obj_t *context);
+
+//Call this function after creating main_screen to ensure screens exists.
+//This function is using lvgl_lock
+void vm_screen_fill_table(vm_variable_info_t *variables, int variables_count);
 
 #endif

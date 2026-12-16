@@ -75,6 +75,7 @@ void main_screen_create(uint16_t lcd_width, uint16_t led_height){
 
     
     lv_obj_t *content = lv_obj_create(content_flex);
+    lv_obj_set_style_pad_all(content, 0, LV_PART_MAIN);
     lv_obj_set_flex_grow(content, 3);
     lv_obj_set_height(content, lv_pct(100));
     lv_obj_set_style_radius(content, 0, LV_PART_MAIN);

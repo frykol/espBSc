@@ -13,6 +13,8 @@
 #include "vm_variable_info.h"
 #include "xcp_data.h"
 
+#include "esp_heap_caps.h"
+
 #define LCD_WIDTH 800
 #define LCD_HEIGHT 480
 
@@ -26,9 +28,7 @@ static void vm_loop(void *pvParameters){
   vTaskDelete(NULL);
 }
 
-extern "C" void app_main(void) {
-  ESP_LOGI(TAG, "System is starting");
-
+static void screen_init(bsp_out_t* bsp_out){
   bsp_conf_t conf = {
     .lcd_conf = {
       .width = LCD_WIDTH,
@@ -37,19 +37,29 @@ extern "C" void app_main(void) {
     },
   };
 
-  bsp_out_t bsp_out = {};
+  //bsp_out_t bsp_out = {};
 
-  bsp_init(&conf, &bsp_out);
+  bsp_init(&conf, bsp_out);
+}
 
+static void gui_init(bsp_out_t *bsp_out){
   gui_conf_t gui_conf = {
-    .lcd_panel = bsp_out.lcd_panel,
-    .touch_handle = bsp_out.touch_handle,
+    .lcd_panel = bsp_out->lcd_panel,
+    .touch_handle = bsp_out->touch_handle,
     .width = LCD_WIDTH,
     .height = LCD_HEIGHT,
   };
 
   gui_init(&gui_conf);
   gui_create(LCD_WIDTH, LCD_HEIGHT);
+}
+
+extern "C" void app_main(void) {
+  ESP_LOGI(TAG, "System is starting");
+
+  bsp_out_t bsp_out = {};
+  screen_init(&bsp_out);
+  gui_init(&bsp_out);
 
   VMArduino vm;
 
@@ -82,12 +92,12 @@ extern "C" void app_main(void) {
       break;
   }
 
-  ESP_LOGI(TAG, "----VARIABLES TESTING---------");
-  for(int i = 0; i < number_of_variables; i++){
-    ESP_LOGI(TAG, "(%d) VAR_NAME: %s, VAR_ADDR: %d, VAR_SIZE: %d, VAR_TYPE: %s", i, variables[i].name, variables[i].address, variables[i].size, vm_variable_type_to_str(variables[i].type));
-  }
-  ESP_LOGI(TAG, "----END VARIABLES TESTING---------");
+  gui_vm_screen_fill_table(variables, number_of_variables);
 
+
+  heap_caps_get_free_size(MALLOC_CAP_SPIRAM);
+  heap_caps_print_heap_info(MALLOC_CAP_INTERNAL);
+  heap_caps_print_heap_info(MALLOC_CAP_SPIRAM);
 
   while (1) {
     ESP_LOGI(TAG, "RUNNING");

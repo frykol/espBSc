@@ -4,6 +4,7 @@
 
 
 #include "main_screen.h"
+#include "content/vm_screen.h"
 
 #define TAG "GUI"
 
@@ -54,4 +55,8 @@ void gui_init(const gui_conf_t *gui_conf){
 void gui_create(uint16_t lcd_width, uint16_t lcd_height)
 {
     main_screen_create(lcd_width, lcd_height);
+}
+
+void gui_vm_screen_fill_table(vm_variable_info_t *variables, int variables_count){
+    vm_screen_fill_table(variables, variables_count);
 }

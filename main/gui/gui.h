@@ -8,6 +8,7 @@ extern "C" {
 #include "esp_lcd_touch.h"
 #include "esp_lcd_types.h"
 #include <stdint.h>
+#include "vm_variable_info.h"
 
 typedef struct{
     esp_lcd_panel_handle_t lcd_panel; 
@@ -18,6 +19,8 @@ typedef struct{
 
 void gui_init(const gui_conf_t *gui_conf);
 void gui_create(uint16_t lcd_width, uint16_t lcd_height);
+
+void gui_vm_screen_fill_table(vm_variable_info_t *variables, int variables_count);
 
 
 
