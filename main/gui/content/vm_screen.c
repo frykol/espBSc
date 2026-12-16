@@ -5,7 +5,7 @@
 #include <stdio.h>
 #include "esp_lvgl_port.h"
 
-#define UINT16_T_STRLEN_NL 6
+#define HEX_ADDRESS_STRLEN_NL 7
 #define UINT8_T_STRLEN_NL 4
 
 static lv_obj_t *screen = NULL;
@@ -45,8 +45,8 @@ void vm_screen_fill_table(vm_variable_info_t *variables, int variables_count){
     if(lvgl_port_lock(0)){
         for(int i = 0; i < variables_count; i++){
             vm_variable_info_t *variable = &variables[i];
-            char addres_text[UINT16_T_STRLEN_NL];
-            sprintf(addres_text, "%d", variable->address);
+            char addres_text[HEX_ADDRESS_STRLEN_NL];
+            sprintf(addres_text, "0x%04X", variable->address);
 
             char size_text[UINT8_T_STRLEN_NL];
             sprintf(size_text, "%d", variable->size);
