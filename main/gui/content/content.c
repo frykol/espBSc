@@ -9,7 +9,6 @@
 
 #define TAG "CONTENT"
 
-static lv_obj_t* hmi_screen_debug = NULL;
 
 static void toggle(lv_event_t *e){
     lv_event_code_t code = lv_event_get_code(e);
@@ -17,16 +16,6 @@ static void toggle(lv_event_t *e){
 
     if(code == LV_EVENT_CLICKED){
         toggle_hmi();
-
-        lv_obj_update_layout(hmi_screen_debug);
-
-        lv_coord_t w = lv_obj_get_width(hmi_screen_debug);
-        lv_coord_t h = lv_obj_get_height(hmi_screen_debug);
-
-        lv_coord_t c_w = lv_obj_get_content_width(hmi_screen_debug);
-        lv_coord_t c_h = lv_obj_get_content_height(hmi_screen_debug);
-
-        ESP_LOGI(TAG, "Content: w: %d, h: %d, c_w: %d, c_h: %d", w, h, c_w, c_h);
     }
 }
 
@@ -59,8 +48,6 @@ void content_create(lv_obj_t* context, void (*add_screen)(lv_obj_t*, const char*
     create_screens(hmi_screen);
 
     add_screen(hmi_screen, "HMI");
-
-    hmi_screen_debug = hmi_screen;
 
     lv_obj_t* hmi_change_size = lv_btn_create(hmi_screen);
     lv_obj_add_event_cb(hmi_change_size, toggle, LV_EVENT_CLICKED, toggle_hmi);
