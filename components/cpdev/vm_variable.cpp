@@ -3,7 +3,11 @@
 
 //TODO: Make better version of logging, return logs to caller to show on HMI
 #include "esp_log.h"
+#include "tinyxml2.h"
+#include "vm_variable_info.h"
+#include <cstdio>
 #include <sys/_types.h>
+#include <string.h>
 #define TAG "VM_VARIABLE"
 
 //#include <SD.h>
@@ -175,7 +179,7 @@ int VMDCP::LoadArray(const char* buf, unsigned int buf_len){
 
     // get root element (<CPDEV>)
     xmlVar = xmlDocument.FirstChildElement("CPDEV")->FirstChildElement("TARGET")->FirstChildElement("GLOBAL")->FirstChildElement("VAR");
-
+    xmlIteratorVal = xmlVar;
     if (!xmlVar)
     {
         ESP_LOGE(TAG, "DCP file not valid !");  
@@ -222,6 +226,71 @@ VMVariable* VMDCP::InitVariable(const char* name)
     ESP_LOGE(TAG, "%s not found", name);
     return NULL;
 
+}
+
+int VMDCP::GetVariablesCount(){
+    #ifdef DCP_SUPPORT
+    if (!xmlVar)
+        return -1;
+    
+    XMLElement* xv = xmlVar;
+    int numberOfVariables = 0;
+    while(xv){
+        numberOfVariables++;
+        xv = xv->NextSiblingElement("VAR");
+    }
+
+    return numberOfVariables;
+    #endif
+
+    return -1;
+}
+
+int8_t VMDCP::GenerateNextVariable(vm_variable_info_t* var_info){
+    #ifdef DCP_SUPPORT
+    if(!var_info){
+        return -2;
+    }
+    if(!xmlIteratorVal){
+        return -1;
+    }
+
+    unsigned int address;
+    const char* saddr;
+    saddr = xmlIteratorVal->Attribute("Addr");
+    sscanf(saddr, "%x", &address);
+
+    int size;
+    xmlIteratorVal->QueryIntAttribute("Size", &size);
+
+    const char* name = nullptr;
+    xmlIteratorVal->QueryStringAttribute("LName", &name);
+
+    const char* type_str = nullptr;
+    xmlIteratorVal->QueryStringAttribute("Type", &type_str);
+
+    vm_variable_info_type_t type = vm_variable_str_to_type(type_str); 
+
+    if(!name){
+        sprintf(var_info->name, "ERROR");
+    }
+    else if(strlen(name) >= VM_VARIABLE_TYPE_NAME_LEN){
+        sprintf(var_info->name, "TOO_LARGE");
+    }
+    else{
+        sprintf(var_info->name, "%s", name);
+    }
+
+    var_info->address = address;
+    var_info->size = size;
+    var_info->type = type;
+
+    xmlIteratorVal = xmlIteratorVal->NextSiblingElement("VAR");
+
+    return 0; 
+    #endif
+
+    return -3;
 }
 
 VMVariable::VMVariable(const char* name, WM_ADDRESS address, WM_BYTE size)

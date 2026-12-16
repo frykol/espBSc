@@ -1,6 +1,7 @@
 #include "content.h"
 #include "core/lv_obj.h"
 #include "lvgl.h"
+#include "vm_screen.h"
 
 void content_create(lv_obj_t* context, void (*add_screen)(lv_obj_t*, const char*)){
     static lv_style_t content_style;
@@ -27,6 +28,15 @@ void content_create(lv_obj_t* context, void (*add_screen)(lv_obj_t*, const char*
     lv_obj_add_flag(hmi_screen, LV_OBJ_FLAG_HIDDEN);
 
     add_screen(hmi_screen, "HMI");
+
+    lv_obj_t *vm = lv_obj_create(context);
+    lv_obj_add_style(vm, &content_style, LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    vm_screen_create(vm);
+
+    lv_obj_add_flag(vm, LV_OBJ_FLAG_HIDDEN);
+
+    add_screen(vm, "VM");
 }
 
 void content_set_active(lv_obj_t* screen){

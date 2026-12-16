@@ -10,6 +10,7 @@
 #include "vm_arduino.h"
 #include "vm_variable.h"
 #include "dcp_data.h"
+#include "vm_variable_info.h"
 #include "xcp_data.h"
 
 #define LCD_WIDTH 800
@@ -71,6 +72,23 @@ extern "C" void app_main(void) {
       ESP_LOGE(TAG, "error creating update task");
     }
   }
+
+  int number_of_variables = vmdcp.GetVariablesCount();
+  vm_variable_info_t *variables = (vm_variable_info_t*)malloc(sizeof(vm_variable_info_t) * number_of_variables);
+
+  for(int i = 0; i < number_of_variables; i++){
+    int ret = vmdcp.GenerateNextVariable(&variables[i]);
+    if(ret != 0)
+      break;
+  }
+
+  ESP_LOGI(TAG, "----VARIABLES TESTING---------");
+  for(int i = 0; i < number_of_variables; i++){
+    ESP_LOGI(TAG, "(%d) VAR_NAME: %s, VAR_ADDR: %d, VAR_SIZE: %d, VAR_TYPE: %s", i, variables[i].name, variables[i].address, variables[i].size, vm_variable_type_to_str(variables[i].type));
+  }
+  ESP_LOGI(TAG, "----END VARIABLES TESTING---------");
+
+
   while (1) {
     ESP_LOGI(TAG, "RUNNING");
     ESP_LOGI(TAG, "-----DEBUG INFO-----");

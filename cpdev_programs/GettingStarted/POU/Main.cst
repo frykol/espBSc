@@ -1,5 +1,7 @@
 VAR_GLOBAL
     Counter: INT := 0;
+    TEST1: BOOL;
+    TEST2: TIME;
 END_VAR
 
 PROGRAM MAIN
