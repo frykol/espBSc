@@ -64,3 +64,11 @@ void gui_vm_screen_fill_table(vm_variable_info_t *variables, int variables_count
 void gui_vm_screen_update_variables(uint64_t *variables_value, int variable_count){
     vm_screen_update_variables(variables_value, variable_count);
 }
+
+void gui_vm_screen_update_systicks(uint64_t systick){
+    vm_screen_update_systicks(systick);
+}
+
+void gui_vm_screen_update_vm_status(uint16_t wStatus){
+    vm_screen_update_vm_status(wStatus);
+}

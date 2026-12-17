@@ -44,11 +44,18 @@ static void variables_refresh(void *pvParameters){
 
     for(int i = 0; i < vars->variables_count; i++){
       vars->vm->WM_GetDataQueue(vars->variables[i].address, vars->variables[i].size, (WM_BYTE*)&variables_get[i]);
-      ESP_LOGI(TAG, "%s: %" PRIu64, vars->variables[i].name, variables_get[i]);
     }
 
     gui_vm_screen_update_variables(variables_get, vars->variables_count);
-    vTaskDelay(pdMS_TO_TICKS(20));
+
+    uint64_t systicks = vars->vm->WM_GetCycles();
+
+    gui_vm_screen_update_systicks(systicks);
+
+    uint16_t wStatus = vars->vm->WM_GetStatus1();
+
+    gui_vm_screen_update_vm_status(wStatus);
+    vTaskDelay(pdMS_TO_TICKS(100));
   }
   vTaskDelete(NULL);
 }

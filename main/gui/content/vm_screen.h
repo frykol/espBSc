@@ -10,5 +10,7 @@ void vm_screen_create(lv_obj_t *context);
 //This function is using lvgl_lock
 void vm_screen_fill_table(vm_variable_info_t *variables, int variables_count);
 void vm_screen_update_variables(uint64_t *variables_value, int variable_count);
+void vm_screen_update_systicks(uint64_t systick);
+void vm_screen_update_vm_status(uint16_t wStatus);
 
 #endif

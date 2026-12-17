@@ -5,21 +5,29 @@
 #include "core/lv_obj_style.h"
 #include "extra/layouts/flex/lv_flex.h"
 #include "font/lv_font.h"
+#include "misc/lv_area.h"
 #include "misc/lv_color.h"
+#include "misc/lv_txt.h"
 #include "vm_variable_info.h"
 
 #include "lvgl.h"
 #include <stdint.h>
 #include <stdio.h>
 #include "esp_lvgl_port.h"
+#include "widgets/lv_label.h"
 #include "widgets/lv_table.h"
 
 #define HEX_ADDRESS_STRLEN_NL 7
 #define UINT8_T_STRLEN_NL 4
 #define UINT64_T_STRLEN_NL 21
 
+#define WMSTAT_PAUSED			0x4000
+#define WMSTAT_STOPPED			0x8000
+
 static lv_obj_t *screen = NULL;
 static lv_obj_t *table = NULL;
+static lv_obj_t *sys_tick_label = NULL;
+static lv_obj_t *vm_status_label = NULL;
 
 void vm_screen_update_variables(uint64_t *variables_value, int variable_count){
     if(lvgl_port_lock(0)){
@@ -29,6 +37,27 @@ void vm_screen_update_variables(uint64_t *variables_value, int variable_count){
             lv_table_set_cell_value(table, i+1, 4, variable_value_text);
         }
         lvgl_port_unlock();
+    }
+}
+
+void vm_screen_update_systicks(uint64_t systick){
+    static char sys_tick_text[UINT64_T_STRLEN_NL];
+
+    if(lvgl_port_lock(0)){
+
+        sprintf(sys_tick_text, "%" PRIu64, systick);
+        lv_label_set_text(sys_tick_label, sys_tick_text);
+        lvgl_port_unlock();
+    }
+}
+
+void vm_screen_update_vm_status(uint16_t wStatus){
+
+    if((wStatus & WMSTAT_STOPPED) == WMSTAT_STOPPED){
+        lv_label_set_text(vm_status_label, "STOPPED");  
+    }
+    else{
+        lv_label_set_text(vm_status_label, "RUNNING");
     }
 }
 
@@ -53,6 +82,61 @@ void vm_screen_create(lv_obj_t *context){
     lv_obj_set_style_width(context, lv_pct(100), LV_PART_MAIN);
     lv_obj_set_style_pad_all(context, 10, LV_PART_MAIN);
 
+    lv_obj_t *header = lv_label_create(context);
+    lv_label_set_text(header, "Panel Diagnostyczny");
+    lv_obj_set_style_text_font(header, &lv_font_montserrat_22, LV_PART_MAIN);
+    lv_obj_set_style_text_color(header, lv_color_hex(0x182B40), LV_PART_MAIN);
+    //lv_obj_set_height(header, LV_SIZE_CONTENT);
+
+    lv_obj_t* vm_info_flex = lv_obj_create(context);
+    lv_obj_set_style_pad_all(vm_info_flex, 0, LV_PART_MAIN);
+    lv_obj_set_flex_flow(vm_info_flex, LV_FLEX_FLOW_ROW);
+    lv_obj_set_width(vm_info_flex, lv_pct(100));
+    lv_obj_set_height(vm_info_flex, LV_SIZE_CONTENT);
+    lv_obj_set_style_border_width(vm_info_flex, 0, LV_PART_MAIN);
+    lv_obj_set_style_bg_opa(vm_info_flex, 0, LV_PART_MAIN);
+
+    lv_obj_t *vm_machine_status = lv_obj_create(vm_info_flex);
+    lv_obj_set_style_pad_all(vm_machine_status, 10, LV_PART_MAIN);
+    lv_obj_set_flex_flow(vm_machine_status, LV_FLEX_FLOW_COLUMN);
+    lv_obj_set_flex_grow(vm_machine_status, 1);
+    lv_obj_set_height(vm_machine_status, LV_SIZE_CONTENT);
+    lv_obj_set_style_border_width(vm_machine_status, 1, LV_PART_MAIN);
+
+    lv_obj_t *vm_machine_status_header = lv_label_create(vm_machine_status);
+    lv_label_set_text(vm_machine_status_header, "VM Status");
+    lv_obj_set_style_text_font(vm_machine_status_header, &lv_font_montserrat_14, LV_PART_MAIN);
+
+    lv_obj_t *vm_machine_status_text = lv_label_create(vm_machine_status);
+    lv_label_set_text(vm_machine_status_text, "RUNNING");
+    lv_obj_set_width(vm_machine_status_text, lv_pct(100));
+    lv_obj_set_style_text_font(vm_machine_status_text, &lv_font_montserrat_22, LV_PART_MAIN);
+    //lv_obj_set_style_pad_all(sys_tick, 20, LV_PART_MAIN);
+    lv_obj_set_style_text_align(vm_machine_status_text, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
+
+    vm_status_label = vm_machine_status_text;
+
+
+    lv_obj_t *vm_info = lv_obj_create(vm_info_flex);
+    lv_obj_set_flex_grow(vm_info, 1);
+    lv_obj_set_flex_flow(vm_info, LV_FLEX_FLOW_COLUMN);
+    lv_obj_set_height(vm_info, LV_SIZE_CONTENT);
+    lv_obj_set_style_pad_all(vm_info, 10, LV_PART_MAIN);
+    lv_obj_set_style_border_width(vm_info, 1, LV_PART_MAIN);
+
+    lv_obj_t* sys_tick_header = lv_label_create(vm_info);
+    lv_label_set_text(sys_tick_header, "VM Ticks");
+    lv_obj_set_style_text_font(sys_tick_header, &lv_font_montserrat_14, LV_PART_MAIN);
+
+    lv_obj_t* sys_tick = lv_label_create(vm_info);
+    lv_label_set_text(sys_tick, "25545");
+    lv_obj_set_width(sys_tick, lv_pct(100));
+    lv_obj_set_style_text_font(sys_tick, &lv_font_montserrat_22, LV_PART_MAIN);
+    //lv_obj_set_style_pad_all(sys_tick, 20, LV_PART_MAIN);
+    lv_obj_set_style_text_align(sys_tick, LV_TEXT_ALIGN_CENTER, LV_PART_MAIN);
+
+    sys_tick_label = sys_tick;
+
     lv_obj_t *global_variables_conatiner = lv_obj_create(context);
     lv_obj_set_style_pad_all(global_variables_conatiner, 0, LV_PART_MAIN);
     lv_obj_set_style_width(global_variables_conatiner, lv_pct(100), LV_PART_MAIN);
@@ -63,7 +147,7 @@ void vm_screen_create(lv_obj_t *context){
 
     lv_obj_t* text = lv_label_create(global_variables_conatiner);
     lv_label_set_text(text, "Zmienne globalne");
-    lv_obj_center(text);
+    //lv_obj_center(text);
     lv_obj_set_style_border_width(text, 0, LV_PART_MAIN);
     lv_obj_set_style_width(text, lv_pct(100), LV_PART_MAIN);
     //lv_obj_set_style_text_align(text, LV_TEXT_ALIGN_CENTER, 0);
