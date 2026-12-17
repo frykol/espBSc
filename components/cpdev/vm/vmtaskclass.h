@@ -17,7 +17,7 @@ public:	// common functions
 	int WM_Stop(void);
 
 	void WM_Initialize(int mode);
-	void WM_RunCycle();
+	void WM_RunCycle(); 
 	void WM_Shutdown();
 
 	int WM_GetData(WM_ADDRESS address, WM_BYTE len, WM_BYTE* buf);

@@ -2,6 +2,13 @@
 
 //TODO: Make better version of logging, return logs to caller to show on HMI
 #include "esp_log.h"
+#include "freertos/idf_additions.h"
+#include "freertos/projdefs.h"
+#include "vm/vm.h"
+#include "vm_variable.h"
+#include "vm_variable_info.h"
+#include <array>
+#include <tuple>
 #define TAG "VM_ARDUINO"
 
 #include "inttypes.h"
@@ -140,11 +147,31 @@ void VMArduino::VMP_Debug(WM_BYTE err, WM_WORD aux)
 void VMArduino::VMP_PreCycle(void)
 {
 	cStartTime = millis();
+	if(xSemaphoreTake(pii_mutex, 0) == pdTRUE){
+		for(auto& var: PII){
+			VMVariable& vm = get<0>(var);
+			WM_BYTE *data = get<1>(var).data();
+			WM_SetData(&vm, data);
+		}
+
+		PII.clear();
+		xSemaphoreGive(pii_mutex);
+	}
 }
 
 void VMArduino::VMP_PostCycle(void)
 {
 	WM_LWORD stopTime, cycleEnd;
+
+	if(xSemaphoreTake(pio_mutex, 0) == pdTRUE){
+		for(int i = 0; i < PIO.size(); i++){
+			VMVariable& var = get<0>(PIO[i]);
+			WM_BYTE *buf = get<1>(PIO[i]).data();
+
+			WM_GetData(&var, buf);
+		}
+		xSemaphoreGive(pio_mutex);
+	}
 
 	if (task_cycle == 0)
 		return;
@@ -160,6 +187,7 @@ void VMArduino::VMP_PostCycle(void)
 	}
 	else
 		wStatus1 &= ~WMSTAT_CYCLEOVERRUN;
+
 
 	if (cycleEnd - stopTime > 0)
 		vTaskDelay(pdMS_TO_TICKS((WM_LWORD)(cycleEnd - stopTime)));
@@ -244,4 +272,66 @@ int VMArduino::WM_SetDataByte(VMVariable* var, WM_BYTE value)
 		return 0;
 
 	return WM_SetData(var, &value); 
+}
+
+void VMArduino::WM_InitProcessImage(vm_variable_info_t* variables, int variable_count){
+	PII.reserve(variable_count);
+
+	PIO.reserve(variable_count);
+	
+	for(int i = 0; i < variable_count; i++){
+		VMVariable var("SYS", variables[i].address, variables[i].size);
+		std::tuple<VMVariable, std::array<WM_BYTE, 8>> t(var, {});
+		PIO.push_back(t);
+	}
+
+	pii_mutex = xSemaphoreCreateMutex();
+	pio_mutex = xSemaphoreCreateMutex();
+}
+
+int VMArduino::WM_SetDataQueue(WM_ADDRESS var_address, WM_BYTE size, WM_BYTE *buf){
+	if (!buf)
+		return 0;
+	if(size > 8)
+		return 0;
+	if(xSemaphoreTake(pii_mutex, pdMS_TO_TICKS(20)) == pdTRUE){
+
+		for(auto& variable : PII){
+			if(get<0>(variable).GetAddress() == var_address){
+				//Data Set
+				memcpy(get<1>(variable).data(), buf, size);
+				xSemaphoreGive(pii_mutex);
+				return 1;
+			} 
+		}
+		VMVariable var("SYS", var_address, size);
+
+		std::tuple<VMVariable, std::array<WM_BYTE, 8>> t(var, {});
+
+		memcpy(get<1>(t).data(), buf, size);
+
+		PII.push_back(t);
+		xSemaphoreGive(pii_mutex);
+		return 1;
+	}
+	return 0;
+}
+
+int VMArduino::WM_GetDataQueue(WM_ADDRESS var_address, WM_BYTE size, WM_BYTE *buf){
+	if(!buf)
+		return 0;
+	if(size > 8)
+		return 0;
+	if(xSemaphoreTake(pio_mutex, pdMS_TO_TICKS(20)) == pdTRUE){
+		for(auto& variable : PIO){
+			if(get<0>(variable).GetAddress() == var_address){
+				//Data Set
+				memcpy(buf, get<1>(variable).data(), size);
+				xSemaphoreGive(pio_mutex);
+				return 1;
+			} 
+		}
+		xSemaphoreGive(pio_mutex);
+	}
+	return 0;
 }

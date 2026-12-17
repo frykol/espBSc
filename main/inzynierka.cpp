@@ -14,17 +14,42 @@
 #include "xcp_data.h"
 
 #include "esp_heap_caps.h"
+#include <cstdint>
 
 #define LCD_WIDTH 800
 #define LCD_HEIGHT 480
 
 static const char *TAG = "MAIN";
 
+typedef struct {
+  VMArduino *vm;
+  vm_variable_info_t* variables;
+  int variables_count;
+}variables_refresh_t;
+
 // for quick testing
 static void vm_loop(void *pvParameters){
   VMArduino* vm = (VMArduino*)pvParameters;
   ESP_LOGI(TAG, "Starting virual machine");
   vm->WM_Run(0);
+  vTaskDelete(NULL);
+}
+
+static void variables_refresh(void *pvParameters){
+  variables_refresh_t* vars = (variables_refresh_t*)pvParameters;
+  uint64_t *variables_get = (uint64_t*)calloc(vars->variables_count, sizeof(uint64_t));
+  uint64_t zm = 100;
+  vars->vm->WM_SetDataQueue(vars->variables[0].address, vars->variables[0].size, (WM_BYTE*)&zm);
+  while(1){
+
+    for(int i = 0; i < vars->variables_count; i++){
+      vars->vm->WM_GetDataQueue(vars->variables[i].address, vars->variables[i].size, (WM_BYTE*)&variables_get[i]);
+      ESP_LOGI(TAG, "%s: %" PRIu64, vars->variables[i].name, variables_get[i]);
+    }
+
+    gui_vm_screen_update_variables(variables_get, vars->variables_count);
+    vTaskDelay(pdMS_TO_TICKS(20));
+  }
   vTaskDelete(NULL);
 }
 
@@ -67,7 +92,17 @@ extern "C" void app_main(void) {
 
   VMDCP vmdcp;
   vmdcp.LoadArray((char*)dcp_data, dcp_data_len);
-  VMVariable* counter = vmdcp.InitVariable("COUNTER");
+
+  int number_of_variables = vmdcp.GetVariablesCount();
+  vm_variable_info_t *variables = (vm_variable_info_t*)malloc(sizeof(vm_variable_info_t) * number_of_variables);
+
+  for(int i = 0; i < number_of_variables; i++){
+    int ret = vmdcp.GenerateNextVariable(&variables[i]);
+    if(ret != 0)
+      break;
+  }
+
+  vm.WM_InitProcessImage(variables, number_of_variables);
 
   if(ret != 0){
     ESP_LOGE(TAG, "Couldn't initialized program");
@@ -83,34 +118,26 @@ extern "C" void app_main(void) {
     }
   }
 
-  int number_of_variables = vmdcp.GetVariablesCount();
-  vm_variable_info_t *variables = (vm_variable_info_t*)malloc(sizeof(vm_variable_info_t) * number_of_variables);
+  static variables_refresh_t var_refresh = {
+    .vm = &vm,
+    .variables = variables,
+    .variables_count = number_of_variables,
+  };
 
-  for(int i = 0; i < number_of_variables; i++){
-    int ret = vmdcp.GenerateNextVariable(&variables[i]);
-    if(ret != 0)
-      break;
+  TaskHandle_t refresh_handle = NULL;
+  BaseType_t result = xTaskCreate(variables_refresh, "variables_refresh", 2048, &var_refresh, 5, &refresh_handle);
+  if (result != pdPASS){
+    ESP_LOGE(TAG, "error creating refresh task");
   }
-
   gui_vm_screen_fill_table(variables, number_of_variables);
 
 
-  heap_caps_get_free_size(MALLOC_CAP_SPIRAM);
-  heap_caps_print_heap_info(MALLOC_CAP_INTERNAL);
-  heap_caps_print_heap_info(MALLOC_CAP_SPIRAM);
+  // heap_caps_get_free_size(MALLOC_CAP_SPIRAM);
+  // heap_caps_print_heap_info(MALLOC_CAP_INTERNAL);
+  // heap_caps_print_heap_info(MALLOC_CAP_SPIRAM);
 
   while (1) {
     ESP_LOGI(TAG, "RUNNING");
-    ESP_LOGI(TAG, "-----DEBUG INFO-----");
-    ESP_LOGI(TAG, "VM Cycles: %d", vm.WM_GetCycles());
-    if(counter != NULL)
-    {
-      WM_INT counter_int;
-      vm.WM_GetData(counter->GetAddress(), sizeof(WM_INT), (WM_BYTE*)&counter_int);
-      //WM_BYTE counter_var = vm.WM_GetDataByte(counter);
-      ESP_LOGI(TAG, "Counter: %d", counter_int);
-    }
-    ESP_LOGI(TAG, "--------END DEBUG INFO--------");
     vTaskDelay(pdMS_TO_TICKS(1000));
   }
 }

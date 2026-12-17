@@ -9,5 +9,6 @@ void vm_screen_create(lv_obj_t *context);
 //Call this function after creating main_screen to ensure screens exists.
 //This function is using lvgl_lock
 void vm_screen_fill_table(vm_variable_info_t *variables, int variables_count);
+void vm_screen_update_variables(uint64_t *variables_value, int variable_count);
 
 #endif

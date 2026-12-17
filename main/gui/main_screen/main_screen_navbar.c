@@ -32,6 +32,7 @@ void main_screen_navbar_create(lv_obj_t *context, struct content_screen *screens
     lv_style_init(&style_sel);
     lv_style_set_bg_color(&style_sel, lv_color_hex(0x35486e));
     lv_style_set_text_color(&style_sel, lv_color_white());
+    
 
     for(int i = 1; i < screens_len; i++){
 

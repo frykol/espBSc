@@ -60,3 +60,7 @@ void gui_create(uint16_t lcd_width, uint16_t lcd_height)
 void gui_vm_screen_fill_table(vm_variable_info_t *variables, int variables_count){
     vm_screen_fill_table(variables, variables_count);
 }
+
+void gui_vm_screen_update_variables(uint64_t *variables_value, int variable_count){
+    vm_screen_update_variables(variables_value, variable_count);
+}

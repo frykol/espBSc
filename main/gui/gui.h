@@ -21,7 +21,7 @@ void gui_init(const gui_conf_t *gui_conf);
 void gui_create(uint16_t lcd_width, uint16_t lcd_height);
 
 void gui_vm_screen_fill_table(vm_variable_info_t *variables, int variables_count);
-
+void gui_vm_screen_update_variables(uint64_t *variables_value, int variable_count);
 
 
 #ifdef __cplusplus

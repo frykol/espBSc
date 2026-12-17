@@ -83,7 +83,8 @@ void main_screen_create(uint16_t lcd_width, uint16_t led_height){
 
     lv_obj_t *header = lv_obj_create(screen);
     lv_obj_set_width(header, lv_pct(100));
-    lv_obj_set_flex_grow(header, 1);
+    //lv_obj_set_flex_grow(header, 1);
+    lv_obj_set_height(header, LV_SIZE_CONTENT);
     // lv_obj_set_size(header, 800, 80);
   
     main_screen_header_create(header);
@@ -106,6 +107,7 @@ void main_screen_create(uint16_t lcd_width, uint16_t led_height){
     lv_obj_set_flex_grow(nav_bar, 1);
     lv_obj_set_style_pad_all(nav_bar, 0, LV_PART_MAIN);
     lv_obj_set_style_radius(nav_bar, 0, LV_PART_MAIN);
+    lv_obj_set_style_border_width(nav_bar, 0, LV_PART_MAIN);
     
     
     lv_obj_t *content = lv_obj_create(content_flex);

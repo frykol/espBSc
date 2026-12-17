@@ -1,4 +1,8 @@
 
+#include "freertos/idf_additions.h"
+#include "vm/vm.h"
+#include <array>
+#include <vector>
 #ifdef ARDUINO_AVR_UNO
 #ifdef USE_SD_XCP
 #undef USE_SD_XCP
@@ -36,6 +40,11 @@ public:
 	int WM_SetData(VMVariable* var, WM_BYTE* buf);
 	int WM_SetDataByte(VMVariable* var, WM_BYTE value);
 
+	//Process Image for thread safety
+	void WM_InitProcessImage(vm_variable_info_t* variables, int variable_count);
+	int WM_SetDataQueue(WM_ADDRESS var_address, WM_BYTE size, WM_BYTE *buf);
+	int WM_GetDataQueue(WM_ADDRESS var_address, WM_BYTE size, WM_BYTE *buf);
+
 private:
 	void VMP_PostCycle(void);
 	void VMP_PreCycle(void);
@@ -52,6 +61,13 @@ private:
 	unsigned long long cStartTime;			// cycle starting time (for constant cycle calculation)
 
 	WM_BYTE pgmDataDefault[DEFAULT_DATA_SIZE];
+
+	//Process Image for thread safety
+	std::vector<std::tuple<VMVariable, std::array<WM_BYTE, 8>>> PII;
+	std::vector<std::tuple<VMVariable, std::array<WM_BYTE, 8>>> PIO;
+
+	SemaphoreHandle_t pii_mutex = nullptr;
+	SemaphoreHandle_t pio_mutex = nullptr;
 };
 
 #endif
