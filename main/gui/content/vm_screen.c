@@ -19,12 +19,16 @@
 #define VM_MACHINE_BUTTON_CB_START      0
 #define VM_MACHINE_BUTTON_CB_STOP       1
 #define VM_MACHINE_BUTTON_CB_RESTART    2
+#define VM_MACHINE_BUTTON_CB_RUN_TICK   3
 
 static lv_obj_t *screen = NULL;
 static lv_obj_t *table = NULL;
 static lv_obj_t *sys_tick_label = NULL;
 static lv_obj_t *vm_status_label = NULL;
 static void (*vm_machine_action_cb)(int) = NULL;
+static uint8_t s_is_navbar_visible = 1;
+static vm_variable_info_t *vm_variables = NULL;
+int vm_variables_count = 0;
 
 static void variables_to_text(vm_variable_info_type_t variable_type, uint64_t variable_value ,char* text_buf, int text_buf_len){
     if(variable_type == BOOL){
@@ -65,11 +69,14 @@ void vm_screen_update_systicks(uint64_t systick){
 
 void vm_screen_update_vm_status(uint16_t wStatus){
 
-    if((wStatus & WMSTAT_STOPPED) == WMSTAT_STOPPED){
-        lv_label_set_text(vm_status_label, "STOPPED");  
-    }
-    else{
-        lv_label_set_text(vm_status_label, "RUNNING");
+    if(lvgl_port_lock(0)){
+        if((wStatus & WMSTAT_STOPPED) == WMSTAT_STOPPED){
+            lv_label_set_text(vm_status_label, "STOPPED");  
+        }
+        else{
+            lv_label_set_text(vm_status_label, "RUNNING");
+        }
+        lvgl_port_unlock();
     }
 }
 
@@ -86,6 +93,34 @@ static void table_draw_event_cb(lv_event_t *e){
             dsc->label_dsc->font = &lv_font_montserrat_14;
         }
     }
+}
+
+void vm_screen_recalculate_table_layout(uint8_t is_navbar_visible){
+    if(lvgl_port_lock(0)){
+        s_is_navbar_visible = is_navbar_visible;
+        lv_obj_update_layout(screen);
+        lv_coord_t width = lv_obj_get_content_width(table);
+        if(is_navbar_visible){
+            lv_table_set_col_width(table, 0, width * 30 / 100);
+            lv_table_set_col_width(table, 1, width * 20 / 100);
+            lv_table_set_col_width(table, 2, 0);
+            lv_table_set_col_width(table, 3, 0);
+            lv_table_set_col_width(table, 4, width * 50 / 100);
+            lv_table_set_cell_value(table, 0, 2, "");
+            lv_table_set_cell_value(table, 0, 3, "");
+        }
+        else{
+            lv_table_set_col_width(table, 0, width * 25 / 100);
+            lv_table_set_col_width(table, 1, width * 15 / 100);
+            lv_table_set_col_width(table, 2, width * 15 / 100);
+            lv_table_set_col_width(table, 3, width * 15 / 100);
+            lv_table_set_col_width(table, 4, width * 30 / 100);
+            lv_table_set_cell_value(table, 0, 2, "Adres");
+            lv_table_set_cell_value(table, 0, 3, "Rozmiar");
+        }
+        lvgl_port_unlock();
+    }
+    vm_screen_fill_table(vm_variables, vm_variables_count);
 }
 
 static void vm_machine_button_cb(lv_event_t *e){
@@ -190,7 +225,11 @@ void vm_screen_create(lv_obj_t *context){
 
     lv_obj_add_event_cb(vm_machine_control_restart, vm_machine_button_cb, LV_EVENT_CLICKED, (void*)(intptr_t)VM_MACHINE_BUTTON_CB_RESTART);
 
+    lv_obj_t *vm_machine_control_run_tick = lv_btn_create(vm_machine_control_flex);
+    lv_obj_t *vm_machine_control_run_tick_label = lv_label_create(vm_machine_control_run_tick);
+    lv_label_set_text(vm_machine_control_run_tick_label, "Run Tick");
 
+    lv_obj_add_event_cb(vm_machine_control_run_tick, vm_machine_button_cb, LV_EVENT_CLICKED, (void*)(intptr_t)VM_MACHINE_BUTTON_CB_RUN_TICK);
 
     //Variables
     lv_obj_t *global_variables_conatiner = lv_obj_create(context);
@@ -224,17 +263,17 @@ void vm_screen_create(lv_obj_t *context){
 
     lv_table_set_cell_value(table, 0, 0, "Nazwa");
     lv_table_set_cell_value(table, 0, 1, "Typ");
-    lv_table_set_cell_value(table, 0, 2, "Adres");
-    lv_table_set_cell_value(table, 0, 3, "Rozmiar");
+    lv_table_set_cell_value(table, 0, 2, "");
+    lv_table_set_cell_value(table, 0, 3, "");
     lv_table_set_cell_value(table, 0, 4, "Wartosc");
 
     lv_obj_update_layout(context);
     lv_coord_t width = lv_obj_get_content_width(table);
-    lv_table_set_col_width(table, 0, width * 25 / 100);
+    lv_table_set_col_width(table, 0, width * 30 / 100);
     lv_table_set_col_width(table, 1, width * 20 / 100);
-    lv_table_set_col_width(table, 2, width * 15 / 100);
-    lv_table_set_col_width(table, 3, width * 20 / 100);
-    lv_table_set_col_width(table, 4, width * 20 / 100);
+    lv_table_set_col_width(table, 2, 0);
+    lv_table_set_col_width(table, 3, 0);
+    lv_table_set_col_width(table, 4, width * 50 / 100);
 
     lv_obj_add_event_cb(table, table_draw_event_cb, LV_EVENT_DRAW_PART_BEGIN, NULL);
 
@@ -262,11 +301,22 @@ void vm_screen_fill_table(vm_variable_info_t *variables, int variables_count){
 
             lv_table_set_cell_value(table, i+1, 0, variable->name);
             lv_table_set_cell_value(table, i+1, 1, vm_variable_type_to_str(variable->type));
-            lv_table_set_cell_value(table, i+1, 2, addres_text);
-            lv_table_set_cell_value(table, i+1, 3, size_text);
-            lv_table_set_cell_value(table, i+1, 4, "0");
+            if(s_is_navbar_visible){
+
+                lv_table_set_cell_value(table, i+1, 2, "");
+                lv_table_set_cell_value(table, i+1, 3, "");
+            }
+            else{
+                lv_table_set_cell_value(table, i+1, 2, addres_text);
+                lv_table_set_cell_value(table, i+1, 3, size_text);
+            }
+            if(vm_variables == NULL){
+                lv_table_set_cell_value(table, i+1, 4, "0");
+            }
         }
         lvgl_port_unlock();
     }
+    vm_variables = variables;
+    vm_variables_count = variables_count;
 }
 

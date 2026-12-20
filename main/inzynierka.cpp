@@ -33,6 +33,7 @@ static int     program_load_ret;
 static VMArduino* vm_arduino;
 static uint8_t    can_run;
 static int        run_mode;
+static int        manual_mode = 0;
 
 // for quick testing
 static void vm_loop(void *pvParameters){
@@ -40,8 +41,20 @@ static void vm_loop(void *pvParameters){
   ESP_LOGI(TAG, "Starting virual machine");
   while(1){
     if(can_run){
-      vm->WM_Run(run_mode);
       can_run = 0;
+      vm->WM_Run(run_mode);
+    }
+    if(manual_mode == 1){
+      manual_mode = 0;
+      vm_arduino->WM_Initialize(WM_MODE_COLDRESTART);
+      vm_arduino->WM_RunCycle();
+      vm_arduino->WM_Shutdown();
+    }
+    if(manual_mode == 2){
+      manual_mode = 0;
+      vm_arduino->WM_Initialize(WM_MODE_CONTINUE);
+      vm_arduino->WM_RunCycle();
+      vm_arduino->WM_Shutdown();
     }
     vTaskDelay(pdMS_TO_TICKS(100));
   }
@@ -54,12 +67,6 @@ static void change_machine_state_cb(int mode){
       //Todo: Add Logs
       return;
 
-    
-    // TaskHandle_t task_handle = NULL;
-    // BaseType_t result = xTaskCreate(vm_loop, "vm_loop", 2048, vm_arduino, 5, &task_handle);
-    // if (result != pdPASS){
-    //   ESP_LOGE(TAG, "error creating update task");
-    // }
     run_mode = WM_MODE_CONTINUE;
     can_run = 1;
     is_machine_running = 1;
@@ -67,6 +74,16 @@ static void change_machine_state_cb(int mode){
   else if(mode == 1){
     vm_arduino->WM_Stop();
     is_machine_running = 0;
+  }
+  else if(mode == 2){
+    vm_arduino->WM_Stop();
+    manual_mode = 1;
+    is_machine_running = 0;
+  }
+  else if(mode == 3){
+    vm_arduino->WM_Stop();
+    is_machine_running = 0;
+    manual_mode = 2;
   }
 }
 

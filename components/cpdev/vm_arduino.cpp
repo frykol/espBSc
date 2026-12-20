@@ -159,10 +159,7 @@ void VMArduino::VMP_PreCycle(void)
 	}
 }
 
-void VMArduino::VMP_PostCycle(void)
-{
-	WM_LWORD stopTime, cycleEnd;
-
+void VMArduino::VariablesReadOnce(){
 	if(xSemaphoreTake(pio_mutex, 0) == pdTRUE){
 		for(int i = 0; i < PIO.size(); i++){
 			VMVariable& var = get<0>(PIO[i]);
@@ -172,6 +169,13 @@ void VMArduino::VMP_PostCycle(void)
 		}
 		xSemaphoreGive(pio_mutex);
 	}
+}
+
+void VMArduino::VMP_PostCycle(void)
+{
+	WM_LWORD stopTime, cycleEnd;
+
+	VariablesReadOnce();
 
 	if (task_cycle == 0)
 		return;

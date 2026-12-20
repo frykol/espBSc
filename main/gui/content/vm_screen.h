@@ -13,5 +13,6 @@ void vm_screen_update_variables(vm_variable_info_t* variables, uint64_t *variabl
 void vm_screen_update_systicks(uint64_t systick);
 void vm_screen_update_vm_status(uint16_t wStatus);
 void vm_screen_init_cb(void (*vm_machine_action)(int));
+void vm_screen_recalculate_table_layout(uint8_t is_navbar_visible);
 
 #endif

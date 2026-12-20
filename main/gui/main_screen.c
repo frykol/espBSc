@@ -1,6 +1,7 @@
 #include "main_screen.h"
 #include "core/lv_obj.h"
 #include "core/lv_obj_style.h"
+#include "gui/content/vm_screen.h"
 #include "lvgl.h"
 #include "esp_lvgl_port.h"
 #include "esp_log.h"
@@ -19,6 +20,7 @@
 static content_screen_t screens[MAX_SCREENS] = {0};
 static size_t screens_index = 0;
 static uint8_t is_hmi_fullscreen = false;
+static uint8_t is_navbar_visible = 1;
 
 static lv_obj_t *main_header = NULL;
 static lv_obj_t *main_navbar = NULL;
@@ -60,7 +62,7 @@ static void toggle_hmi(){
 
     lv_obj_set_flex_grow(main_content, 3);
     lv_obj_set_flex_grow(main_content_flex, 7);
-
+    is_navbar_visible = 1;
     is_hmi_fullscreen = 0;
   }
   else{
@@ -72,6 +74,18 @@ static void toggle_hmi(){
 
     is_hmi_fullscreen = 1;
   }
+}
+
+static void toggle_navbar(){
+  if(is_navbar_visible){
+    lv_obj_add_flag(main_navbar, LV_OBJ_FLAG_HIDDEN);
+    is_navbar_visible = 0;
+  }
+  else{
+    lv_obj_clear_flag(main_navbar, LV_OBJ_FLAG_HIDDEN);
+    is_navbar_visible = 1;
+  }
+  vm_screen_recalculate_table_layout(is_navbar_visible);
 }
 
 void main_screen_create(uint16_t lcd_width, uint16_t led_height){
@@ -89,7 +103,7 @@ void main_screen_create(uint16_t lcd_width, uint16_t led_height){
     lv_obj_set_height(header, LV_SIZE_CONTENT);
     // lv_obj_set_size(header, 800, 80);
   
-    main_screen_header_create(header);
+    main_screen_header_create(header, toggle_navbar);
 
     
     lv_obj_t *content_flex = lv_obj_create(screen);

@@ -39,7 +39,7 @@ public:
 	using VMCLASS_NAME::WM_SetData;
 	int WM_SetData(VMVariable* var, WM_BYTE* buf);
 	int WM_SetDataByte(VMVariable* var, WM_BYTE value);
-
+	void VariablesReadOnce();
 	//Process Image for thread safety
 	void WM_InitProcessImage(vm_variable_info_t* variables, int variable_count);
 	int WM_SetDataQueue(WM_ADDRESS var_address, WM_BYTE size, WM_BYTE *buf);
