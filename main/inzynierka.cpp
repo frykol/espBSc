@@ -72,7 +72,10 @@ static void change_machine_state_cb(int mode){
     is_machine_running = 1;
   }
   else if(mode == 1){
-    vm_arduino->WM_Stop();
+    if(is_machine_running)
+      vm_arduino->WM_Stop();
+    else
+      vm_arduino->WM_Shutdown();
     is_machine_running = 0;
   }
   else if(mode == 2){
@@ -104,7 +107,9 @@ static void variables_refresh(void *pvParameters){
         vars->vm->WM_GetDataQueue(vars->variables[i].address, vars->variables[i].size, (WM_BYTE*)&variables_get[i]);
       }
 
-      gui_vm_screen_update_variables(vars->variables, variables_get, vars->variables_count);
+      //To prevent from variables jumping in gui ex. 1->3. i used xor to update variable only when either systicks changed or status changed. last check is to update variable when restart occured
+      if((systicks != systick_before) ^ (status_before != wStatus) || systicks == 1)
+         gui_vm_screen_update_variables(vars->variables, variables_get, vars->variables_count);
 
       
       

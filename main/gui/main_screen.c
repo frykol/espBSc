@@ -63,6 +63,7 @@ static void toggle_hmi(){
     lv_obj_set_flex_grow(main_content, 3);
     lv_obj_set_flex_grow(main_content_flex, 7);
     is_navbar_visible = 1;
+    vm_screen_recalculate_table_layout(is_navbar_visible);
     is_hmi_fullscreen = 0;
   }
   else{

@@ -12,6 +12,7 @@
 #define HEX_ADDRESS_STRLEN_NL 7
 #define UINT8_T_STRLEN_NL 4
 #define UINT64_T_STRLEN_NL 21
+#define ARROW_SEPARATOR    4
 
 #define WMSTAT_PAUSED			0x4000
 #define WMSTAT_STOPPED			0x8000
@@ -28,7 +29,8 @@ static lv_obj_t *vm_status_label = NULL;
 static void (*vm_machine_action_cb)(int) = NULL;
 static uint8_t s_is_navbar_visible = 1;
 static vm_variable_info_t *vm_variables = NULL;
-int vm_variables_count = 0;
+static int vm_variables_count = 0;
+static uint64_t* variables_value_copy;
 
 static void variables_to_text(vm_variable_info_type_t variable_type, uint64_t variable_value ,char* text_buf, int text_buf_len){
     if(variable_type == BOOL){
@@ -45,15 +47,32 @@ static void variables_to_text(vm_variable_info_type_t variable_type, uint64_t va
 }
 
 void vm_screen_update_variables(vm_variable_info_t* variables, uint64_t *variables_value, int variable_count){
+    if(variables_value_copy == NULL){
+        variables_value_copy = malloc(variable_count * sizeof(uint64_t));
+        if(variables_value_copy == NULL)
+            return;
+
+        memcpy(variables_value_copy, variables_value, variable_count * sizeof(uint64_t));
+    }
+
     if(lvgl_port_lock(0)){
+        char previous_variable_value_text[2 * UINT64_T_STRLEN_NL + ARROW_SEPARATOR];
         char variable_value_text[UINT64_T_STRLEN_NL];
         for(int i = 0; i < variable_count; i++){
-            //sprintf(variable_value_text, "%" PRIu64, variables_value[i]);
             variables_to_text(variables[i].type, variables_value[i], variable_value_text, UINT64_T_STRLEN_NL);
+            if(variables_value[i] != variables_value_copy[i]){
+                variables_to_text(variables[i].type, variables_value_copy[i], previous_variable_value_text, UINT64_T_STRLEN_NL);
+                sprintf(previous_variable_value_text + strlen(previous_variable_value_text), " -> %s", variable_value_text);
+                lv_table_set_cell_value(table, i+1, 4, previous_variable_value_text);
+                continue;
+            }
+
             lv_table_set_cell_value(table, i+1, 4, variable_value_text);
         }
+        memcpy(variables_value_copy, variables_value, variable_count * sizeof(uint64_t));
         lvgl_port_unlock();
     }
+
 }
 
 void vm_screen_update_systicks(uint64_t systick){
