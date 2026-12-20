@@ -15,6 +15,7 @@
 
 #include "esp_heap_caps.h"
 #include <cstdint>
+#include <sys/_intsup.h>
 
 #define LCD_WIDTH 800
 #define LCD_HEIGHT 480
@@ -27,34 +28,80 @@ typedef struct {
   int variables_count;
 }variables_refresh_t;
 
+static uint8_t is_machine_running;
+static int     program_load_ret;
+static VMArduino* vm_arduino;
+static uint8_t    can_run;
+static int        run_mode;
+
 // for quick testing
 static void vm_loop(void *pvParameters){
   VMArduino* vm = (VMArduino*)pvParameters;
   ESP_LOGI(TAG, "Starting virual machine");
-  vm->WM_Run(0);
+  while(1){
+    if(can_run){
+      vm->WM_Run(run_mode);
+      can_run = 0;
+    }
+    vTaskDelay(pdMS_TO_TICKS(100));
+  }
   vTaskDelete(NULL);
+}
+
+static void change_machine_state_cb(int mode){
+  if(mode == 0){
+    if(is_machine_running)
+      //Todo: Add Logs
+      return;
+
+    
+    // TaskHandle_t task_handle = NULL;
+    // BaseType_t result = xTaskCreate(vm_loop, "vm_loop", 2048, vm_arduino, 5, &task_handle);
+    // if (result != pdPASS){
+    //   ESP_LOGE(TAG, "error creating update task");
+    // }
+    run_mode = WM_MODE_CONTINUE;
+    can_run = 1;
+    is_machine_running = 1;
+  }
+  else if(mode == 1){
+    vm_arduino->WM_Stop();
+    is_machine_running = 0;
+  }
 }
 
 static void variables_refresh(void *pvParameters){
   variables_refresh_t* vars = (variables_refresh_t*)pvParameters;
   uint64_t *variables_get = (uint64_t*)calloc(vars->variables_count, sizeof(uint64_t));
   uint64_t zm = 100;
+  uint64_t systick_before = 10000;
+  uint16_t status_before = vars->vm->WM_GetStatus1();
   vars->vm->WM_SetDataQueue(vars->variables[0].address, vars->variables[0].size, (WM_BYTE*)&zm);
   while(1){
-
-    for(int i = 0; i < vars->variables_count; i++){
-      vars->vm->WM_GetDataQueue(vars->variables[i].address, vars->variables[i].size, (WM_BYTE*)&variables_get[i]);
-    }
-
-    gui_vm_screen_update_variables(variables_get, vars->variables_count);
-
     uint64_t systicks = vars->vm->WM_GetCycles();
-
-    gui_vm_screen_update_systicks(systicks);
-
     uint16_t wStatus = vars->vm->WM_GetStatus1();
 
-    gui_vm_screen_update_vm_status(wStatus);
+    if(systicks != systick_before || status_before != wStatus){
+
+      for(int i = 0; i < vars->variables_count; i++){
+        vars->vm->WM_GetDataQueue(vars->variables[i].address, vars->variables[i].size, (WM_BYTE*)&variables_get[i]);
+      }
+
+      gui_vm_screen_update_variables(vars->variables, variables_get, vars->variables_count);
+
+      
+      
+      
+      gui_vm_screen_update_vm_status(wStatus);
+
+      
+
+      gui_vm_screen_update_systicks(systicks);
+    }
+
+    systick_before = systicks;
+    status_before = wStatus;
+
     vTaskDelay(pdMS_TO_TICKS(100));
   }
   vTaskDelete(NULL);
@@ -94,8 +141,12 @@ extern "C" void app_main(void) {
   gui_init(&bsp_out);
 
   VMArduino vm;
+  vm_arduino = &vm;
 
   int ret = vm.VMP_LoadProgramFromArray(program_data);
+  program_load_ret = ret;
+
+  vm.WM_Shutdown();
 
   VMDCP vmdcp;
   vmdcp.LoadArray((char*)dcp_data, dcp_data_len);
@@ -117,7 +168,9 @@ extern "C" void app_main(void) {
   else{
 
     TaskHandle_t task_handle = NULL;
-    
+    can_run = 1;
+    run_mode = 0;
+    is_machine_running = 1;
     BaseType_t result = xTaskCreate(vm_loop, "vm_loop", 2048, &vm, 5, &task_handle);
     
     if (result != pdPASS){
@@ -142,6 +195,8 @@ extern "C" void app_main(void) {
   // heap_caps_get_free_size(MALLOC_CAP_SPIRAM);
   // heap_caps_print_heap_info(MALLOC_CAP_INTERNAL);
   // heap_caps_print_heap_info(MALLOC_CAP_SPIRAM);
+
+  gui_vm_screen_init_cb(change_machine_state_cb);
 
   while (1) {
     ESP_LOGI(TAG, "RUNNING");

@@ -5,6 +5,7 @@
 
 #include "main_screen.h"
 #include "content/vm_screen.h"
+#include "vm_variable_info.h"
 
 #define TAG "GUI"
 
@@ -61,8 +62,8 @@ void gui_vm_screen_fill_table(vm_variable_info_t *variables, int variables_count
     vm_screen_fill_table(variables, variables_count);
 }
 
-void gui_vm_screen_update_variables(uint64_t *variables_value, int variable_count){
-    vm_screen_update_variables(variables_value, variable_count);
+void gui_vm_screen_update_variables(vm_variable_info_t* variables, uint64_t *variables_value, int variable_count){
+    vm_screen_update_variables(variables, variables_value, variable_count);
 }
 
 void gui_vm_screen_update_systicks(uint64_t systick){
@@ -71,4 +72,8 @@ void gui_vm_screen_update_systicks(uint64_t systick){
 
 void gui_vm_screen_update_vm_status(uint16_t wStatus){
     vm_screen_update_vm_status(wStatus);
+}
+
+void gui_vm_screen_init_cb(void (*vm_machine_action)(int)){
+    vm_screen_init_cb(vm_machine_action);
 }

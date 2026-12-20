@@ -21,9 +21,10 @@ void gui_init(const gui_conf_t *gui_conf);
 void gui_create(uint16_t lcd_width, uint16_t lcd_height);
 
 void gui_vm_screen_fill_table(vm_variable_info_t *variables, int variables_count);
-void gui_vm_screen_update_variables(uint64_t *variables_value, int variable_count);
+void gui_vm_screen_update_variables(vm_variable_info_t* variables, uint64_t *variables_value, int variable_count);
 void gui_vm_screen_update_systicks(uint64_t systick);
 void gui_vm_screen_update_vm_status(uint16_t wStatus);
+void gui_vm_screen_init_cb(void (*vm_machine_action)(int));
 
 #ifdef __cplusplus
 }

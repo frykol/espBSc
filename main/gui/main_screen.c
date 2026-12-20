@@ -10,6 +10,8 @@
 #include "content/content.h"
 #include "misc/lv_style.h"
 
+#include "gui_styles.h"
+
 #define TAG "MAIN_SCREEN"
 
 #define MAX_SCREENS 3
@@ -75,7 +77,7 @@ static void toggle_hmi(){
 void main_screen_create(uint16_t lcd_width, uint16_t led_height){
   if(lvgl_port_lock(0)){
     lv_obj_t *screen = lv_scr_act();
-    lv_obj_set_style_bg_color(screen, lv_color_hex(0xF1F5F9), LV_PART_MAIN);
+    lv_obj_set_style_bg_color(screen, lv_color_hex(GUI_BACKGROUND), LV_PART_MAIN);
     lv_obj_set_flex_flow(screen, LV_FLEX_FLOW_COLUMN);
     lv_obj_set_style_pad_row(screen, 0, LV_PART_MAIN);
     lv_obj_set_style_pad_column(screen, 0, LV_PART_MAIN);
@@ -96,7 +98,7 @@ void main_screen_create(uint16_t lcd_width, uint16_t led_height){
     lv_obj_set_flex_flow(content_flex, LV_FLEX_FLOW_ROW);
     lv_obj_set_style_pad_column(content_flex, 8, LV_PART_MAIN);
     lv_obj_set_style_pad_all(content_flex, 0, LV_PART_MAIN);
-    lv_obj_set_style_bg_color(content_flex, lv_color_hex(0xF1F5F9), LV_PART_MAIN);
+    lv_obj_set_style_bg_color(content_flex, lv_color_hex(GUI_BACKGROUND), LV_PART_MAIN);
     lv_obj_set_style_radius(content_flex, 0, LV_PART_MAIN);
     lv_obj_set_style_border_width(content_flex, 0, LV_PART_MAIN);
     
