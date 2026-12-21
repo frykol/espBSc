@@ -15,7 +15,7 @@
 
 #define TAG "MAIN_SCREEN"
 
-#define MAX_SCREENS 3
+#define MAX_SCREENS 5
 
 static content_screen_t screens[MAX_SCREENS] = {0};
 static size_t screens_index = 0;

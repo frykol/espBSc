@@ -88,6 +88,8 @@ static void change_machine_state_cb(int mode){
     is_machine_running = 0;
     manual_mode = 2;
   }
+
+  LOG_INFO("Changed state");
 }
 
 static void variables_refresh(void *pvParameters){
@@ -157,7 +159,7 @@ static void gui_init(bsp_out_t *bsp_out){
 
 extern "C" void app_main(void) {
   ESP_LOGI(TAG, "System is starting");
-
+  
   bsp_out_t bsp_out = {};
   screen_init(&bsp_out);
   gui_init(&bsp_out);

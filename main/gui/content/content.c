@@ -1,9 +1,11 @@
 #include "content.h"
 
+#include "core/lv_obj.h"
 #include "lvgl.h"
 #include "misc/lv_area.h"
 #include "misc/lv_color.h"
 #include "vm_screen.h"
+#include "logs_screen.h"
 #include "screens.h"
 #include "esp_log.h"
 
@@ -64,6 +66,14 @@ void content_create(lv_obj_t* context, void (*add_screen)(lv_obj_t*, const char*
     lv_obj_add_flag(vm, LV_OBJ_FLAG_HIDDEN);
 
     add_screen(vm, "VM");
+
+    lv_obj_t *logs = lv_obj_create(context);
+    lv_obj_add_style(logs, &content_style, LV_PART_MAIN | LV_STATE_DEFAULT);
+
+    logs_screen_create(logs);
+
+    lv_obj_add_flag(logs, LV_OBJ_FLAG_HIDDEN);
+    add_screen(logs, "Logs");
 }
 
 void content_set_active(lv_obj_t* screen){

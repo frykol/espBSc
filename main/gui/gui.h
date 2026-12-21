@@ -9,6 +9,7 @@ extern "C" {
 #include "esp_lcd_types.h"
 #include <stdint.h>
 #include "vm_variable_info.h"
+#include "content/logs_screen.h"
 
 typedef struct{
     esp_lcd_panel_handle_t lcd_panel; 
@@ -16,6 +17,10 @@ typedef struct{
     uint16_t width;
     uint16_t height;
 }gui_conf_t;
+
+#define LOG_INFO(x)     add_log(LOG_TYPE_INFO, (x))
+#define LOG_WARNING(x)  add_log(LOG_TYPE_WARNING, (x))
+#define LOG_ERROR(x)    add_log(LOG_TYPE_ERROR, (x))
 
 void gui_init(const gui_conf_t *gui_conf);
 void gui_create(uint16_t lcd_width, uint16_t lcd_height);
